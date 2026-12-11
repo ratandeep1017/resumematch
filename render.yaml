@@ -6,6 +6,8 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
+    domains:
+      - resume.cloudkit.tech
     envVars:
       - key: NODE_ENV
         value: production

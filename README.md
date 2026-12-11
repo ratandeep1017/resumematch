@@ -38,6 +38,19 @@ Web app that compares a resume against a job description, scores the match from 
    - `GROK_API_KEY` (supports either xAI Grok or Groq `gsk_` keys as fallback)
 5. Deploy.
 
+## Custom Domain (`resume.cloudkit.tech`)
+
+`render.yaml` already lists `resume.cloudkit.tech` under `domains`, and `server.js` allows `https://resume.cloudkit.tech` in CORS.
+
+1. After deploying on Render, open your service **Settings -> Custom Domains**.
+2. Confirm `resume.cloudkit.tech` is added (or click **Add Custom Domain** and enter `resume.cloudkit.tech`).
+3. At your domain registrar / DNS provider for `cloudkit.tech`, add a **CNAME** record:
+   - **Type:** `CNAME`
+   - **Name / Host:** `resume`
+   - **Target / Value:** `<your-service>.onrender.com` (copy the exact hostname Render gives you)
+   - *(If using Cloudflare DNS, start with **DNS Only / grey cloud** until Render verifies the domain and issues the SSL certificate.)*
+4. Click **Verify** in Render. Once DNS propagates, `https://resume.cloudkit.tech` will serve with automatic HTTPS.
+
 ## Other Hosting Options
 
 - **Vercel** (`vercel.json`): Import the GitHub repo and set `GEMINI_API_KEY` / `GROK_API_KEY` in Project Settings -> Environment Variables.
