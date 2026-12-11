@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyzer: ResumeMatch</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="ambient-canvas">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="brand">
+                <div class="brand-mark">R</div>
+                <span>ResumeMatch</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Overview</a>
+                <a href="/analyzer" class="nav-link active">Analyzer</a>
+            </div>
+            <div class="nav-actions">
+                <div class="status-pill">
+                    <span class="status-dot" id="serverStatusDot"></span>
+                    <span id="serverStatusText">Checking...</span>
+                </div>
+                <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle Menu">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <div style="margin-bottom: 26px;">
+            <div class="eyebrow">Workspace</div>
+            <h1 class="section-title" style="margin-bottom: 6px;">ATS Resume <span class="gradient-text">Analyzer</span></h1>
+            <p class="section-subtitle">Paste or drop a resume and job description below. Run a live AI check or test offline with the local keyword scan.</p>
+        </div>
+
+        <section class="glass-card">
+            <!-- TOOLBAR -->
+            <div class="workspace-toolbar">
+                <div class="toolbar-group">
+                    <button class="btn btn-secondary btn-sm" id="sampleSweBtn" type="button">Load Backend Sample</button>
+                    <button class="btn btn-secondary btn-sm" id="samplePmBtn" type="button">Load PM Sample</button>
+                    <button class="btn btn-secondary btn-sm" id="clearInputsBtn" type="button">Clear</button>
+                </div>
+
+                <div class="toolbar-group">
+                    <label for="scoreMode" style="font-size: 0.85rem; color: var(--text-secondary);">Scoring Mode:</label>
+                    <select id="scoreMode" class="select-pill">
+                        <option value="balanced">Balanced ATS</option>
+                        <option value="strict">Strict Enterprise</option>
+                        <option value="growth">Coaching</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- INPUT PANELS -->
+            <div class="input-panels">
+                <div class="panel-box">
+                    <div class="panel-head">
+                        <label for="resume">Resume</label>
+                        <span class="counter-text" id="resumeCounter">0 words · 0 chars</span>
+                    </div>
+                    <div class="drop-textarea-wrap">
+                        <textarea id="resume" class="editor" placeholder="Paste your resume text here, or drag and drop a .txt or .md file..."></textarea>
+                    </div>
+                    <div class="file-drop-hint">
+                        <span>Drag and drop .txt or .md</span>
+                        <label style="color: var(--accent-cyan); cursor: pointer; font-weight: 600;">
+                            Upload file
+                            <input type="file" id="resumeFileInput" accept=".txt,.md" hidden>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="panel-box">
+                    <div class="panel-head">
+                        <label for="jd">Job Description</label>
+                        <span class="counter-text" id="jdCounter">0 words · 0 chars</span>
+                    </div>
+                    <div class="drop-textarea-wrap">
+                        <textarea id="jd" class="editor" placeholder="Paste the job description here, or drag and drop a .txt or .md file..."></textarea>
+                    </div>
+                    <div class="file-drop-hint">
+                        <span>Drag and drop .txt or .md</span>
+                        <label style="color: var(--accent-cyan); cursor: pointer; font-weight: 600;">
+                            Upload file
+                            <input type="file" id="jdFileInput" accept=".txt,.md" hidden>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="action-row">
+                <button id="matchBtn" class="btn btn-primary" onclick="runAgent()">
+                    <span class="btn-text">Analyze with AI</span>
+                    <div class="loader hidden" id="loader"></div>
+                </button>
+                <button id="demoBtn" class="btn btn-secondary" type="button" onclick="runLocalDemo()">
+                    Run Local Keyword Demo
+                </button>
+            </div>
+        </section>
+
+        <!-- RESULTS PANEL -->
+        <section id="results" class="results-panel glass-card hidden">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 24px;">
+                <h2 style="font-size: 1.4rem; font-weight: 700;">Match Report</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary btn-sm" type="button" onclick="copyAllSuggestions()">Copy All Bullets</button>
+                    <button class="btn btn-emerald btn-sm" type="button" onclick="downloadReport()">Download .md Report</button>
+                </div>
+            </div>
+
+            <div class="results-grid">
+                <div class="score-sidebar">
+                    <div style="font-weight: 600; color: var(--text-secondary);">Match Score</div>
+                    <div class="gauge-lg">
+                        <svg viewBox="0 0 154 154">
+                            <defs>
+                                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#38bdf8" />
+                                    <stop offset="100%" stop-color="#10b981" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="ring-bg" cx="77" cy="77" r="65"></circle>
+                            <circle class="ring-progress" id="scoreArc" cx="77" cy="77" r="65" stroke="url(#scoreGrad)"></circle>
+                        </svg>
+                        <div class="ring-label" id="scoreValue">0%</div>
+                    </div>
+                    <div id="scoreVerdict" style="font-size: 0.88rem; color: var(--text-secondary);"></div>
+                </div>
+
+                <div>
+                    <div class="summary-box" id="summaryText"></div>
+
+                    <h3 style="font-size: 1rem; margin-bottom: 10px; color: var(--accent-emerald);">Matched Keywords</h3>
+                    <div id="matchedKeywords" class="tags-wrap"></div>
+
+                    <h3 style="font-size: 1rem; margin-bottom: 10px; color: var(--accent-rose);">Missing Keywords</h3>
+                    <div id="missingKeywords" class="tags-wrap"></div>
+
+                    <h3 style="font-size: 1rem; margin-bottom: 12px; color: var(--accent-cyan);">Suggested Bullet Rewrites</h3>
+                    <div id="suggestions"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RECENT SCAN HISTORY -->
+        <section class="section" style="margin-top: 44px;">
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div>
+                        <h3 style="font-size: 1.15rem;">Recent Scans</h3>
+                        <p style="font-size: 0.86rem; color: var(--text-muted);">Stored in your browser's localStorage. Select any item to reload it.</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" type="button" onclick="clearHistory()">Clear History</button>
+                </div>
+                <div id="historyList" class="history-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <span>ResumeMatch</span>
+            <div class="footer-links">
+                <a href="/">Overview</a>
+                <a href="/analyzer">Analyzer</a>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toastContainer"></div>
+    <script src="common.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
